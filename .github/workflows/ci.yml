@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Suíte completa só sob demanda: cada execução cria pedidos reais no ambiente compartilhado.
+  workflow_dispatch:
+
+# Um commit novo cancela a execução anterior da mesma branch.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, formato e typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Lint (ESLint)
+        run: npm run lint
+      - name: Formato (Prettier)
+        run: npm run format:check
+      - name: Typecheck (tsc)
+        run: npm run typecheck
+
+  e2e:
+    name: ${{ github.event_name == 'workflow_dispatch' && 'Suíte completa' || 'Smoke - fluxo de compra' }}
+    needs: quality
+    runs-on: ubuntu-latest
+    # Uma execução por vez contra a loja: acima de 2 conexões simultâneas o servidor responde 502.
+    concurrency:
+      group: loja-compartilhada
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Testes
+        run: ${{ github.event_name == 'workflow_dispatch' && 'npm test' || 'npm run test:smoke' }}
+      - name: Publicar relatório
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 30
+      - name: Preparar relatório para o GitHub Pages
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: playwright-report/
+
+  # O artefato só baixa com login no GitHub. No Pages, o relatório da suíte completa abre direto no navegador.
+  pages:
+    name: Publicar relatório no GitHub Pages
+    needs: e2e
+    # Roda mesmo com a suíte vermelha: os testes de bug falham de propósito, e o relatório é a evidência deles.
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && needs.e2e.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
