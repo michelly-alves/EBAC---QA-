@@ -27,6 +27,7 @@ export class ProductPage {
   readonly sizeGroup: Locator;
   readonly colorGroup: Locator;
   readonly addToCartButton: Locator;
+  readonly variationId: Locator;
   readonly availability: Locator;
   readonly successMessage: Locator;
   readonly addToWishlistLink: Locator;
@@ -39,6 +40,8 @@ export class ProductPage {
     this.sizeGroup = this.form.getByRole('radiogroup', { name: 'Size' });
     this.colorGroup = this.form.getByRole('radiogroup', { name: 'Color' });
     this.addToCartButton = this.form.getByRole('button', { name: 'Comprar' });
+    // Campo oculto: o WooCommerce grava nele o id da variação quando tamanho e cor formam uma combinação válida.
+    this.variationId = this.form.locator('input[name="variation_id"]');
     this.availability = page.locator('.woocommerce-variation-availability');
     this.successMessage = page.locator('.woocommerce-message[role="alert"]');
     const summary = page.locator('.summary');
@@ -75,6 +78,9 @@ export class ProductPage {
 
     const { attribute_size: size, attribute_color: color } = available.attributes;
     await this.selectVariation(size, color);
+    // Confere o resultado, não só os cliques. O nome acessível dos botões muda enquanto o mouse está
+    // sobre eles (o tooltip do plugin entra no nome), então a conferência é pela variação resolvida.
+    await expect(this.variationId).toHaveValue(String(available.variation_id));
     return {
       size,
       color,
@@ -84,7 +90,13 @@ export class ProductPage {
     };
   }
 
+  /**
+   * O plugin de variações marca o formulário com `wvs-loaded` quando liga os botões de tamanho e cor.
+   * Antes disso o clique não faz nada. No CI, com os scripts chegando mais devagar, o tamanho ficava
+   * sem seleção e "Comprar" continuava desabilitado.
+   */
   async selectVariation(size: string, color: string) {
+    await expect(this.form).toHaveClass(/\bwvs-loaded\b/);
     await this.sizeGroup.getByRole('radio', { name: size, exact: true }).click();
     await this.colorGroup.getByRole('radio', { name: color, exact: true }).click();
   }

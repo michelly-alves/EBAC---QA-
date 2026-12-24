@@ -44,10 +44,7 @@ export class WishlistPage {
     return this.item(productName).getByRole('link', { name: `Selecione as opções para “${productName}”` });
   }
 
-  /**
-   * Abre o produto por "Ver opções" e espera o "load". Antes dele, o script das variações ainda
-   * não ligou os botões de tamanho e cor, e escolher a variação não habilita "Comprar".
-   */
+  /** Abre o produto por "Ver opções" e espera a navegação até a página dele. */
   async openProductOptions(productName: string) {
     await this.viewOptionsLink(productName).click();
     await this.page.waitForURL('**/product/**');

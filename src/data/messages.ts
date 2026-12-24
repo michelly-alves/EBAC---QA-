@@ -22,8 +22,6 @@ export const messages = {
     removed: (product: string) => `“${product}” removido.`,
     empty: 'Seu carrinho está vazio.',
     insufficientStock: 'não temos a quantidade suficiente',
-    maxQuantity: (max: number) => `O valor deve ser menor ou igual a ${max}.`,
-    minQuantity: 'O valor deve ser maior ou igual a 0.',
     // Mensagem vem em inglês no ambiente (BUG-02b).
     nonexistentCoupon: (code: string) => `Coupon "${code.toLowerCase()}" cannot be applied because it does not exist.`,
     // Também em inglês: o mini carrinho vazio, do mesmo tema (ver BUG-02).

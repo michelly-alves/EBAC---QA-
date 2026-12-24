@@ -128,9 +128,8 @@ test.describe('Carrinho', () => {
     await cartPage.updateCartButton.click();
 
     // Validação nativa do navegador impede o envio: a quantidade salva continua 1.
-    expect(await input.evaluate((el: HTMLInputElement) => el.validationMessage)).toBe(
-      messages.cart.maxQuantity(item.stock),
-    );
+    // Confere o estado da validação, não o texto: o texto é do navegador e muda com o idioma do sistema.
+    expect(await input.evaluate((el: HTMLInputElement) => el.validity.rangeOverflow)).toBe(true);
     await expect(cartPage.total).toHaveCents(item.priceCents);
   });
 
@@ -175,7 +174,7 @@ test.describe('Carrinho', () => {
     await cartPage.updateCartButton.click();
 
     // O campo tem min=0 (0 remove o item); negativo é bloqueado pela validação nativa.
-    expect(await input.evaluate((el: HTMLInputElement) => el.validationMessage)).toBe(messages.cart.minQuantity);
+    expect(await input.evaluate((el: HTMLInputElement) => el.validity.rangeUnderflow)).toBe(true);
     await expect(cartPage.total).toHaveCents(item.priceCents);
   });
 
