@@ -5,6 +5,7 @@ import { CartPage } from '../pages/CartPage';
 import { CheckoutPage } from '../pages/CheckoutPage';
 import { OrderReceivedPage } from '../pages/OrderReceivedPage';
 import { LoginPage } from '../pages/LoginPage';
+import { LostPasswordPage } from '../pages/LostPasswordPage';
 import { RegisterPage } from '../pages/RegisterPage';
 import { MyAccountPage } from '../pages/MyAccountPage';
 import { AccountDetailsPage } from '../pages/AccountDetailsPage';
@@ -21,6 +22,7 @@ type Pages = {
   checkoutPage: CheckoutPage;
   orderReceivedPage: OrderReceivedPage;
   loginPage: LoginPage;
+  lostPasswordPage: LostPasswordPage;
   registerPage: RegisterPage;
   myAccountPage: MyAccountPage;
   accountDetailsPage: AccountDetailsPage;
@@ -58,6 +60,7 @@ export const test = base.extend<Fixtures>({
   checkoutPage: async ({ page }, use) => use(new CheckoutPage(page)),
   orderReceivedPage: async ({ page }, use) => use(new OrderReceivedPage(page)),
   loginPage: async ({ page }, use) => use(new LoginPage(page)),
+  lostPasswordPage: async ({ page }, use) => use(new LostPasswordPage(page)),
   registerPage: async ({ page }, use) => use(new RegisterPage(page)),
   myAccountPage: async ({ page }, use) => use(new MyAccountPage(page)),
   accountDetailsPage: async ({ page }, use) => use(new AccountDetailsPage(page)),

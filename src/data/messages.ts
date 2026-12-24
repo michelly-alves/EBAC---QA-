@@ -6,6 +6,10 @@ export const messages = {
     unknownEmail: 'Endereço de e-mail desconhecido.',
     wrongPassword: (email: string) => `a senha fornecida para o e-mail ${email} está incorreta.`,
   },
+  passwordReset: {
+    sent: 'O e-mail de redefinição de senha foi enviado.',
+    invalidLogin: 'Nome de usuário ou e-mail inválido.',
+  },
   register: {
     // Mensagem vem em inglês no ambiente (BUG-02a).
     emailAlreadyRegistered: 'An account is already registered with',
