@@ -16,6 +16,7 @@ export class CartPage {
   readonly emptyState: Locator;
   readonly couponInput: Locator;
   readonly applyCouponButton: Locator;
+  readonly couponError: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -31,6 +32,10 @@ export class CartPage {
     this.emptyState = page.getByRole('status').filter({ hasText: messages.cart.empty });
     this.couponInput = page.getByRole('textbox', { name: 'Coupon:' });
     this.applyCouponButton = page.getByRole('button', { name: 'Apply Coupon' });
+    // Pelo id, não pelo role: o WooCommerce mostra o erro do cupom abaixo do campo assim que o cupom é
+    // recusado, e só põe role="alert" depois da atualização automática do carrinho que vem em seguida.
+    // Quando essa atualização cai num 502, o cliente vê a mensagem, mas ela fica sem o role.
+    this.couponError = page.locator('#coupon-error-notice');
   }
 
   async goto() {
@@ -52,7 +57,7 @@ export class CartPage {
 
   /** O código do cupom aparece na mensagem em qualquer idioma: filtrar por ele não depende da tradução. */
   couponMessage(code: string): Locator {
-    return this.alerts.filter({ hasText: code.toLowerCase() });
+    return this.couponError.filter({ hasText: code.toLowerCase() });
   }
 
   unitPrice(cartName: string): Locator {
