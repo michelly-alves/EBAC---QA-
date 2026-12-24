@@ -34,8 +34,9 @@ export default defineConfig({
   },
   projects: [
     { name: 'chrome', use: chrome, grepInvert: /@bug/ },
-    // Os testes de bug ficam vermelhos até a correção. Repetir só refaria a mesma falha:
-    // somaria ~2 min à execução e duplicaria a evidência no relatório.
-    { name: 'bugs', use: chrome, grep: /@bug/, retries: 0 },
+    // Os testes de bug ficam vermelhos até a correção, e a falha do bug se repete igual em toda tentativa.
+    // A repetição existe por causa do servidor: um 502 numa etapa anterior impedia a reprodução
+    // (3 dos 11 testes de bug na primeira execução no CI). Mais de uma só alongaria a execução.
+    { name: 'bugs', use: chrome, grep: /@bug/, retries: 1 },
   ],
 });
