@@ -1,0 +1,2 @@
+# LF em qualquer sistema: o Prettier exige LF, e o Git para Windows converteria para CRLF no clone.
+* text=auto eol=lf
