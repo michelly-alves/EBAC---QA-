@@ -4,6 +4,7 @@ import { messages } from '../../src/data/messages';
 import { showcaseProduct } from '../../src/data/products';
 import { addAvailableItem } from '../../src/flows/purchase';
 import { attachScreenshot, attachText } from '../../src/utils/evidence';
+import { linkTargetStatus } from '../../src/utils/links';
 
 test.describe('Checkout - validações', () => {
   test.beforeEach(async ({ productPage, checkoutPage }) => {
@@ -96,6 +97,65 @@ test.describe('Checkout - validações', () => {
       expect
         .soft(billing, 'BUG-06: o nome de 200 caracteres não deveria ser gravado no pedido')
         .not.toContain(longName);
+    },
+  );
+});
+
+test.describe('Checkout - termos e privacidade', () => {
+  test.beforeEach(async ({ productPage, checkoutPage }) => {
+    await addAvailableItem(productPage, showcaseProduct.slug);
+    await checkoutPage.goto();
+    await checkoutPage.expectLoaded();
+  });
+
+  test('"termos e condições" abre o texto dos termos no próprio checkout', async ({ page, checkoutPage }) => {
+    await expect(checkoutPage.termsContent).toBeHidden();
+
+    await checkoutPage.termsLink.click();
+
+    await expect(checkoutPage.termsContent).toBeVisible();
+    await expect(checkoutPage.termsContent).not.toBeEmpty();
+    await expect(page).toHaveURL(/\/checkout\/$/);
+    // O link também aponta para a página dos termos, para quem abre em outra aba.
+    expect(await linkTargetStatus(checkoutPage.termsLink)).toBe(200);
+  });
+
+  test(
+    'BUG-13b: os termos e condições deveriam ter o texto da loja, não texto de preenchimento',
+    { tag: '@bug' },
+    async ({ checkoutPage }, testInfo) => {
+      await checkoutPage.termsLink.click();
+      await expect(checkoutPage.termsContent).toBeVisible();
+      const terms = (await checkoutPage.termsContent.innerText()).trim();
+
+      await attachScreenshot(testInfo, checkoutPage.termsContent, 'bug13b-termos-de-preenchimento');
+      await attachText(testInfo, 'bug13b-medicao', [
+        `Começo dos termos exibidos no checkout: ${terms.slice(0, 300)}`,
+        `Tamanho do texto: ${terms.length} caracteres`,
+      ]);
+
+      expect
+        .soft(terms, 'BUG-13b: os termos deveriam ser o texto da loja')
+        .not.toContain(messages.checkout.termsPlaceholder);
+    },
+  );
+
+  test(
+    'BUG-12: "política de privacidade" deveria abrir a política, não uma página inexistente',
+    { tag: '@bug' },
+    async ({ checkoutPage }, testInfo) => {
+      const href = await checkoutPage.privacyPolicyLink.getAttribute('href');
+      const policy = await checkoutPage.openPrivacyPolicy();
+      const status = await linkTargetStatus(checkoutPage.privacyPolicyLink);
+
+      await attachScreenshot(testInfo, policy, 'bug12-politica-de-privacidade');
+      await attachText(testInfo, 'bug12-medicao', [
+        `Link "política de privacidade": ${href}`,
+        `Status HTTP: ${status}`,
+        `Título da aba aberta: ${await policy.title()}`,
+      ]);
+
+      expect.soft(status, 'BUG-12: a página da política de privacidade deveria existir').toBe(200);
     },
   );
 });

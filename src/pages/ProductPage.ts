@@ -9,6 +9,9 @@ export type Variation = {
   is_purchasable: boolean;
   max_qty: number | '';
   display_price: number;
+  sku: string;
+  /** HTML da descrição, como o WooCommerce o insere na página ao escolher a variação. */
+  variation_description: string;
 };
 
 export type SelectedVariation = {
@@ -16,6 +19,9 @@ export type SelectedVariation = {
   color: string;
   priceCents: number;
   stock: number;
+  sku: string;
+  /** Texto da descrição da variação, sem o HTML. */
+  description: string;
   /** Nome como aparece no carrinho/pedido: "Produto - M, Red". */
   cartName: string;
 };
@@ -27,8 +33,16 @@ export class ProductPage {
   readonly sizeGroup: Locator;
   readonly colorGroup: Locator;
   readonly addToCartButton: Locator;
+  readonly quantityInput: Locator;
+  readonly quantityPlusButton: Locator;
+  readonly quantityMinusButton: Locator;
+  readonly resetVariationsLink: Locator;
+  /** Botões de tamanho e cor marcados, dos dois grupos. */
+  readonly checkedOptions: Locator;
   readonly variationId: Locator;
+  readonly variationDescription: Locator;
   readonly availability: Locator;
+  readonly sku: Locator;
   readonly successMessage: Locator;
   readonly addToWishlistLink: Locator;
   readonly browseWishlistLink: Locator;
@@ -40,9 +54,19 @@ export class ProductPage {
     this.sizeGroup = this.form.getByRole('radiogroup', { name: 'Size' });
     this.colorGroup = this.form.getByRole('radiogroup', { name: 'Color' });
     this.addToCartButton = this.form.getByRole('button', { name: 'Comprar' });
+    this.quantityInput = this.form.getByRole('spinbutton', { name: 'Qty' });
+    this.quantityPlusButton = this.form.getByRole('button', { name: '+', exact: true });
+    this.quantityMinusButton = this.form.getByRole('button', { name: '-', exact: true });
+    // Pela classe do WooCommerce: o nome acessível vem do aria-label, em inglês ("Clear options"),
+    // e o texto visível é "Limpar". A classe não muda com a tradução.
+    this.resetVariationsLink = this.form.locator('a.reset_variations');
+    this.checkedOptions = this.form.getByRole('radio', { checked: true });
     // Campo oculto: o WooCommerce grava nele o id da variação quando tamanho e cor formam uma combinação válida.
     this.variationId = this.form.locator('input[name="variation_id"]');
+    // Descrição e estoque só existem na página depois que tamanho e cor formam uma variação.
+    this.variationDescription = this.form.locator('.woocommerce-variation-description');
     this.availability = page.locator('.woocommerce-variation-availability');
+    this.sku = page.locator('.product_meta .sku');
     this.successMessage = page.locator('.woocommerce-message[role="alert"]');
     const summary = page.locator('.summary');
     this.addToWishlistLink = summary.getByRole('link', { name: 'Add to wishlist' });
@@ -86,6 +110,12 @@ export class ProductPage {
       color,
       priceCents: Math.round(available.display_price * 100),
       stock: available.max_qty === '' ? Number.POSITIVE_INFINITY : available.max_qty,
+      sku: available.sku,
+      description: await this.page.evaluate((html) => {
+        const el = document.createElement('div');
+        el.innerHTML = html;
+        return el.textContent ?? '';
+      }, available.variation_description),
       cartName: `${name} - ${size}, ${color}`,
     };
   }
@@ -115,10 +145,15 @@ export class ProductPage {
    * Clicar nesse intervalo abre um alert e não adiciona nada — por isso a espera explícita.
    */
   async addToCart() {
-    const name = await this.productName();
+    const expected = await this.expectedAddedMessage();
     await expect(this.addToCartButton).not.toHaveClass(/disabled/);
     await this.addToCartButton.click();
-    await expect(this.successMessage).toContainText(messages.product.addedToCart(name));
+    await expect(this.successMessage).toContainText(expected);
+  }
+
+  /** A mensagem de adicionado muda com a quantidade escolhida no campo. */
+  private async expectedAddedMessage(): Promise<string> {
+    return messages.product.addedToCart(await this.productName(), Number(await this.quantityInput.inputValue()));
   }
 
   /** O tema esconde o "Produto adicionado!" do plugin: o sinal visível é o link virar "Browse wishlist". */
@@ -129,10 +164,10 @@ export class ProductPage {
 
   /** Dá um duplo clique em "Comprar" para verificar que apenas um item é adicionado. */
   async addToCartDoubleClick() {
-    const name = await this.productName();
+    const expected = await this.expectedAddedMessage();
     await expect(this.addToCartButton).not.toHaveClass(/disabled/);
     await this.addToCartButton.dblclick();
-    await expect(this.successMessage).toContainText(messages.product.addedToCart(name));
+    await expect(this.successMessage).toContainText(expected);
   }
 
   /**

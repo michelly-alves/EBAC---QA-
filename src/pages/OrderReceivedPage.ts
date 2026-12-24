@@ -12,6 +12,11 @@ export class OrderReceivedPage {
   /** Rodapé da tabela do pedido: subtotal, método de pagamento e total. */
   readonly orderTotals: Locator;
   readonly billingAddress: Locator;
+  /**
+   * Dados bancários que o gateway de transferência do WooCommerce imprime no "Pedido recebido"
+   * quando a conta da loja está cadastrada. Neste ambiente não aparecem (BUG-13a).
+   */
+  readonly bankDetails: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -25,6 +30,7 @@ export class OrderReceivedPage {
     this.orderDetails = page.locator('table.woocommerce-table--order-details');
     this.orderTotals = this.orderDetails.locator('tfoot');
     this.billingAddress = page.locator('.woocommerce-customer-details address');
+    this.bankDetails = page.locator('.woocommerce-bacs-bank-details');
   }
 
   item(cartName: string): Locator {

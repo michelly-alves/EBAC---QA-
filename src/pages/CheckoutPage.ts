@@ -14,6 +14,10 @@ export class CheckoutPage {
   readonly phone: Locator;
   readonly email: Locator;
   readonly terms: Locator;
+  readonly termsLink: Locator;
+  /** Texto dos termos, que o link "termos e condições" abre dentro do próprio checkout. */
+  readonly termsContent: Locator;
+  readonly privacyPolicyLink: Locator;
   readonly placeOrderButton: Locator;
   readonly reviewTable: Locator;
   readonly reviewTotal: Locator;
@@ -35,6 +39,9 @@ export class CheckoutPage {
     this.phone = field('Telefone');
     this.email = field('Endereço de e-mail');
     this.terms = this.form.getByRole('checkbox', { name: /Li e concordo com o\(s\) termos e condições/ });
+    this.termsLink = this.form.getByRole('link', { name: 'termos e condições' });
+    this.termsContent = this.form.locator('.woocommerce-terms-and-conditions');
+    this.privacyPolicyLink = this.form.getByRole('link', { name: 'política de privacidade' });
     this.placeOrderButton = page.getByRole('button', { name: 'Finalizar compra' });
     this.reviewTable = page.locator('table.woocommerce-checkout-review-order-table');
     this.reviewTotal = this.reviewTable.locator('tr.order-total .amount');
@@ -68,8 +75,27 @@ export class CheckoutPage {
     await this.email.fill(c.email);
   }
 
+  paymentMethod(method: PaymentMethod): Locator {
+    return this.form.getByRole('radio', { name: method });
+  }
+
+  /** Caixa com a instrução da forma de pagamento. O WooCommerce mostra só a da forma marcada. */
+  paymentInstructions(method: PaymentMethod): Locator {
+    return this.form
+      .locator('li.wc_payment_method')
+      .filter({ has: this.page.getByRole('radio', { name: method }) })
+      .locator('.payment_box');
+  }
+
   async selectPayment(method: PaymentMethod) {
-    await this.form.getByRole('radio', { name: method }).check();
+    await this.paymentMethod(method).check();
+  }
+
+  /** O link abre em outra aba (target="_blank"). Devolve a aba, já carregada. */
+  async openPrivacyPolicy(): Promise<Page> {
+    const [policy] = await Promise.all([this.page.waitForEvent('popup'), this.privacyPolicyLink.click()]);
+    await policy.waitForLoadState('domcontentloaded');
+    return policy;
   }
 
   async acceptTerms() {

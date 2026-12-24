@@ -9,6 +9,7 @@ export class CartPage {
   readonly updateCartButton: Locator;
   readonly checkoutLink: Locator;
   readonly items: Locator;
+  readonly subtotal: Locator;
   readonly total: Locator;
   readonly notice: Locator;
   readonly errorNotice: Locator;
@@ -25,6 +26,7 @@ export class CartPage {
     this.updateCartButton = page.getByRole('button', { name: 'Update Cart' });
     this.checkoutLink = page.getByRole('link', { name: 'Concluir compra' });
     this.items = page.locator('tr.cart_item');
+    this.subtotal = page.locator('.cart_totals tr.cart-subtotal .amount');
     this.total = page.locator('.cart_totals tr.order-total .amount');
     this.notice = page.locator('.woocommerce-message[role="alert"]');
     this.errorNotice = page.locator('ul.woocommerce-error');
@@ -53,6 +55,10 @@ export class CartPage {
 
   plusButton(cartName: string): Locator {
     return this.item(cartName).getByRole('button', { name: '+' });
+  }
+
+  minusButton(cartName: string): Locator {
+    return this.item(cartName).getByRole('button', { name: '-', exact: true });
   }
 
   /** O código do cupom aparece na mensagem em qualquer idioma: filtrar por ele não depende da tradução. */
@@ -89,12 +95,22 @@ export class CartPage {
     await this.waitForCartUpdate(() => input.press('Tab'));
   }
 
-  /**
-   * Um clique em "+" seguido de "Update Cart".
-   * Só um clique: a partir do segundo, o tema atualiza sozinho (ver BUG-05 no README).
-   */
+  /** Um clique em "+" seguido de "Update Cart". */
   async incrementOnceAndUpdate(cartName: string) {
-    await this.plusButton(cartName).click();
+    await this.clickOnceAndUpdate(this.plusButton(cartName));
+  }
+
+  /** Um clique em "−" seguido de "Update Cart". */
+  async decrementOnceAndUpdate(cartName: string) {
+    await this.clickOnceAndUpdate(this.minusButton(cartName));
+  }
+
+  /**
+   * Só um clique: a partir do segundo, o tema atualiza sozinho (ver BUG-05 no README).
+   * Depois de cada atualização o "Update Cart" volta a ficar desabilitado, e o próximo clique volta a ser o primeiro.
+   */
+  private async clickOnceAndUpdate(button: Locator) {
+    await button.click();
     await expect(this.updateCartButton).toBeEnabled();
     await this.waitForCartUpdate(() => this.updateCartButton.click());
   }

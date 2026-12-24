@@ -15,12 +15,28 @@ test.describe('Carrinho', () => {
     await expect(cartPage.item(item.cartName)).toBeVisible();
   });
 
-  test('aumentar a quantidade pelo botão + e atualizar recalcula subtotal e total', async ({ cartPage }) => {
+  test('aumentar a quantidade pelo botão + habilita "Update Cart", que recalcula subtotal e total', async ({
+    cartPage,
+  }) => {
+    // Sem nada alterado, não há o que atualizar.
+    await expect(cartPage.updateCartButton).toBeDisabled();
+
     await cartPage.incrementOnceAndUpdate(item.cartName);
 
     await expect(cartPage.quantityInput(item.cartName)).toHaveValue('2');
     await expect(cartPage.lineSubtotal(item.cartName)).toHaveCents(item.priceCents * 2);
     await expect(cartPage.total).toHaveCents(item.priceCents * 2);
+  });
+
+  test('diminuir a quantidade pelo botão − e atualizar recalcula subtotal e total', async ({ cartPage }) => {
+    await cartPage.changeQuantity(item.cartName, 2);
+    await expect(cartPage.total).toHaveCents(item.priceCents * 2);
+
+    await cartPage.decrementOnceAndUpdate(item.cartName);
+
+    await expect(cartPage.quantityInput(item.cartName)).toHaveValue('1');
+    await expect(cartPage.lineSubtotal(item.cartName)).toHaveCents(item.priceCents);
+    await expect(cartPage.total).toHaveCents(item.priceCents);
   });
 
   test(
@@ -68,6 +84,7 @@ test.describe('Carrinho', () => {
     await expect(cartPage.items).toHaveCount(2);
     await expect(cartPage.lineSubtotal(item.cartName)).toHaveCents(item.priceCents);
     await expect(cartPage.lineSubtotal(second.cartName)).toHaveCents(second.priceCents);
+    await expect(cartPage.subtotal).toHaveCents(item.priceCents + second.priceCents);
     await expect(cartPage.total).toHaveCents(item.priceCents + second.priceCents);
     // O cabeçalho mostra o mesmo carrinho que a tabela.
     await expect(header.miniCartCount).toHaveText('2');
@@ -184,6 +201,13 @@ test.describe('Carrinho', () => {
     await cartPage.applyCoupon(code);
 
     await expect(cartPage.couponMessage(code)).toContainText(messages.cart.nonexistentCoupon(code));
+    await expect(cartPage.total).toHaveCents(item.priceCents);
+  });
+
+  test('cupom vazio pede o código e o total não muda', async ({ cartPage }) => {
+    await cartPage.applyCoupon('');
+
+    await expect(cartPage.couponError).toHaveText(messages.cart.couponRequired);
     await expect(cartPage.total).toHaveCents(item.priceCents);
   });
 
